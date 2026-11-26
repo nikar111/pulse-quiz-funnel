@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Собери программу тренировок за 40 секунд и узнай, что AI-тренер Pulse будет проверять на первой тренировке.">
+  <meta name="theme-color" content="#7B61FF">
+  <title>Собери программу — Pulse</title>
+  <style>
+    :root {
+      --primary: #7B61FF;
+      --primary-dark: #6449E8;
+      --bg: #FFFFFF;
+      --text: #1A1A2E;
+      --muted: #6B6B80;
+      --line: #E6E6F0;
+      --soft: #F5F3FF;
+      --accent: #FF6B6B;
+      --error: #D64545;
+      --radius: 16px;
+      --shadow: 0 12px 32px rgba(27, 20, 60, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body { margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, #F4F1FF 0%, #FFFFFF 42%, #FFFFFF 100%);
+      min-height: 100dvh;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+    }
+
+    .app {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 20px 20px calc(32px + env(safe-area-inset-bottom));
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-size: 18px;
+      color: var(--text);
+      margin-bottom: 28px;
+    }
+
+    .brand-mark {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--primary), #A48BFF);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    main { flex: 1; display: flex; flex-direction: column; }
+
+    .screen { display: none; animation: fadeUp 0.28s ease both; }
+    .screen.is-active { display: flex; flex-direction: column; flex: 1; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h1 {
+      font-size: clamp(28px, 7.2vw, 38px);
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+      margin: 0 0 12px;
+      font-weight: 750;
+    }
+
+    h2 {
+      font-size: clamp(22px, 5.6vw, 28px);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      margin: 0 0 10px;
+      font-weight: 720;
+    }
+
+    .lead {
+      color: var(--muted);
+      font-size: 16px;
+      margin: 0 0 24px;
+      max-width: 46ch;
+    }
+
+    .progress-wrap { margin-bottom: 26px; }
+
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      height: 6px;
+      background: var(--line);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, var(--primary), #9C86FF);
+      border-radius: 999px;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .question {
+      font-size: clamp(22px, 5.8vw, 30px);
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      margin: 0 0 6px;
+      font-weight: 720;
+    }
+
+    .question-hint {
+      color: var(--muted);
+      font-size: 14px;
+      margin: 0 0 20px;
+    }
+
+    .options { display: grid; gap: 10px; }
+
+    .option {
+      width: 100%;
+      min-height: 58px;
+      padding: 16px 18px;
+      text-align: left;
+      font: inherit;
+      font-size: 17px;
+      color: var(--text);
+      background: #fff;
+      border: 1.5px solid var(--line);
+      border-radius: 14px;
+      cursor: pointer;
+      transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .option:hover { border-color: #C9BDFF; transform: translateY(-1px); }
+    .option:active { transform: translateY(0) scale(0.995); }
+    .option:focus-visible { outline: 3px solid rgba(123, 97, 255, 0.35); outline-offset: 2px; }
+    .option.is-selected { border-color: var(--primary); background: var(--soft); }
+
+    .back {
+      margin-top: 18px;
+      align-self: flex-start;
+      background: none;
+      border: 0;
+      color: var(--muted);
+      font: inherit;
+      font-size: 15px;
+      padding: 10px 0;
+      cursor: pointer;
+    }
+
+    .back:hover { color: var(--text); }
+    .back[hidden] { display: none; }
+
+    .trust {
+      margin-top: 22px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--primary-dark);
+      background: var(--soft);
+      border-radius: 999px;
+      padding: 6px 10px;
+      margin-bottom: 14px;
+    }
+
+    .program-sub { color: var(--muted); margin: 0 0 14px; font-size: 15px; }
+    .program-desc { margin: 0 0 16px; font-size: 16px; }
+    .program-inside { font-size: 14px; color: var(--muted); margin: 0 0 18px; }
+
+    .preview-title { font-size: 14px; font-weight: 650; margin: 0 0 10px; }
+
+    .exercises { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 8px; }
+
+    .exercise {
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 14px;
+      border-radius: 12px;
+      background: #FAFAFC;
+      border: 1px solid #EFEFF5;
+      font-size: 15px;
+    }
+
+    .exercise .meta { color: var(--muted); font-size: 13px; white-space: nowrap; }
+
+    .exercise.is-locked .name,
+    .exercise.is-locked .meta { filter: blur(4px); user-select: none; }
+
+    .lock {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      background: rgba(250, 250, 252, 0.55);
+      border-radius: 12px;
+    }
+
+    .ai-note {
+      font-size: 14px;
+      color: var(--muted);
+      background: #FBFAFF;
+      border-left: 3px solid var(--primary);
+      padding: 10px 12px;
+      border-radius: 0 10px 10px 0;
+      margin: 0 0 18px;
+    }
+
+    .btn {
+      width: 100%;
+      min-height: 56px;
+      border: 0;
+      border-radius: 14px;
+      font: inherit;
+      font-size: 17px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.18s ease, opacity 0.18s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 8px 20px rgba(123, 97, 255, 0.28); }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-primary:active { transform: translateY(1px); }
+    .btn-primary:focus-visible { outline: 3px solid rgba(123, 97, 255, 0.35); outline-offset: 2px; }
+    .btn-primary[disabled] { opacity: 0.6; cursor: default; box-shadow: none; }
+
+    .link-btn {
+      display: block;
+      width: 100%;
+      margin-top: 12px;
+      background: none;
+      border: 0;
+      color: var(--muted);
+      font: inherit;
+      font-size: 15px;
+      padding: 12px;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .link-btn:hover { color: var(--text); }
+
+    .field { margin-bottom: 14px; }
+
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="email"] {
+      width: 100%;
+      min-height: 54px;
+      padding: 14px 16px;
+      font: inherit;
+      font-size: 17px;
+      color: var(--text);
+      background: #fff;
+      border: 1.5px solid var(--line);
+      border-radius: 14px;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    input::placeholder { color: #A0A0B4; }
+
+    input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(123, 97, 255, 0.12);
+    }
+
+    input[aria-invalid="true"] { border-color: var(--error); }
+
+    .error-text {
+      display: none;
+      color: var(--error);
+      font-size: 13px;
+      margin-top: 6px;
+    }
+
+    .error-text.is-visible { display: block; }
+
+    .consent {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin: 16px 0 18px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .consent input {
+      margin-top: 3px;
+      width: 20px;
+      height: 20px;
+      accent-color: var(--primary);
+      flex: 0 0 auto;
+    }
+
+    .consent a { color: var(--primary-dark); }
+
+    .honeypot {
+      position: absolute;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+
+    .form-note { font-size: 12px; color: var(--muted); margin-top: 12px; }
+
+    .steps { margin: 18px 0 22px; padding: 0; list-style: none; display: grid; gap: 12px; }
+
+    .steps li {
+      display: flex;
+      gap: 12px;
+      font-size: 15px;
+    }
+
+    .step-num {
+      flex: 0 0 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--soft);
+      color: var(--primary-dark);
+      font-size: 13px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      margin-top: 1px;
+    }
+
+    .muted { color: var(--muted); font-size: 14px; }
+
+    .footer {
+      margin-top: 28px;
+      font-size: 12px;
+      color: #9A9AAF;
+      text-align: center;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="brand" aria-label="Pulse">
+      <span class="brand-mark" aria-hidden="true">P</span>
+      <span>Pulse</span>
+    </div>
+
+    <main id="app">
+      <!-- 1. QUIZ -->
+      <section class="screen is-active" id="screen-quiz" aria-labelledby="quiz-title">
+        <h1 id="quiz-title">Собери программу за 40 секунд</h1>
+        <p class="lead">Четыре вопроса. В конце — план, с которого можно начать сегодня, и то, что AI-тренер будет проверять на первой тренировке.</p>
+
+        <div class="progress-wrap">
+          <div class="progress-top">
+            <span id="progress-label">1 из 4</span>
+            <span>~40 секунд</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1" id="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+          </div>
+        </div>
+
+        <div id="question-container" aria-live="polite">
+          <h2 class="question" id="question-title"></h2>
+          <p class="question-hint" id="question-hint"></p>
+          <div class="options" id="options"></div>
+        </div>
+
+        <button class="back" id="back-btn" type="button" hidden>← Назад</button>
+        <p class="trust">Без оплаты. Одно письмо, без спама.</p>
+      </section>
+
+      <!-- 2. RESULT -->
+      <section class="screen" id="screen-result" aria-labelledby="result-title">
+        <div class="card">
+          <span class="badge">Твоя программа</span>
+          <h2 id="result-title">—</h2>
+          <p class="program-sub" id="result-sub"></p>
+          <p class="program-desc" id="result-desc"></p>
+          <p class="program-inside" id="result-inside"></p>
+
+          <p class="preview-title">Первые три упражнения</p>
+          <ul class="exercises" id="result-exercises"></ul>
+
+          <p class="ai-note" id="result-ai"></p>
+
+          <p class="program-inside">Полная программа — 4 недели, 12 тренировок. Пришлём на почту, без оплаты.</p>
+          <button class="btn btn-primary" id="to-email" type="button">Получить полную программу</button>
+          <button class="link-btn" id="change-program" type="button">Хочу другую программу</button>
+        </div>
+      </section>
+
+      <!-- 3. EMAIL -->
+      <section class="screen" id="screen-email" aria-labelledby="email-title">
+        <h2 id="email-title">Куда прислать программу?</h2>
+        <p class="lead">Пришлём PDF и одно письмо, когда выйдет AI-тренер. Больше ничего.</p>
+
+        <form id="lead-form" novalidate>
+          <div class="field">
+            <label for="name">Как тебя зовут?</label>
+            <input type="text" id="name" name="name" autocomplete="given-name" placeholder="Имя" aria-describedby="name-error">
+            <p class="error-text" id="name-error" role="alert"></p>
+          </div>
+
+          <div class="field">
+            <label for="email">Твоя почта</label>
+            <input type="email" id="email" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com" aria-describedby="email-error">
+            <p class="error-text" id="email-error" role="alert"></p>
+          </div>
+
+          <label class="consent" for="consent">
+            <input type="checkbox" id="consent" name="consent">
+            <span>Согласен(-на) на обработку персональных данных и получение писем. Отписка — в один клик, в каждом письме. <a href="#" id="privacy-link">Политика</a></span>
+          </label>
+          <p class="error-text" id="consent-error" role="alert"></p>
+
+          <div class="honeypot" aria-hidden="true">
+            <label for="company">Компания</label>
+            <input type="text" id="company" name="company" tabindex="-1" autocomplete="off">
+          </div>
+
+          <button class="btn btn-primary" id="submit-btn" type="submit">Прислать программу</button>
+          <p class="error-text" id="form-error" role="alert"></p>
+          <p class="form-note">Если письма нет через минуту — проверь «Промоакции» и «Спам».</p>
+        </form>
+      </section>
+
+      <!-- 4. THANKS -->
+      <section class="screen" id="screen-thanks" aria-labelledby="thanks-title">
+        <div class="card">
+          <span class="badge">Готово</span>
+          <h2 id="thanks-title">Программа уже летит.</h2>
+          <p class="lead" style="margin-bottom: 6px;">Проверь почту через минуту. Если письма нет — загляни в «Промоакции» и «Спам».</p>
+
+          <ul class="steps">
+            <li><span class="step-num">1</span><span>Сейчас — письмо с программой и первым упражнением.</span></li>
+            <li><span class="step-num">2</span><span>Через три дня — почему люди бросают на третьей неделе и что с этим делать.</span></li>
+            <li><span class="step-num">3</span><span>В день запуска — как включить AI-тренера.</span></li>
+          </ul>
+
+          <a class="btn btn-primary" id="appstore-link" href="#" style="display:none; text-align:center; line-height:56px; text-decoration:none;">Открыть Pulse в App Store</a>
+          <button class="link-btn" id="restart" type="button">Пройти заново</button>
+          <p class="muted" style="margin-top: 10px;">Одно письмо в неделю, без спама. Отписка в один клик.</p>
+        </div>
+      </section>
+    </main>
+
+    <p class="footer">Pulse · тренировки, которые тебя видят</p>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var CONFIG = {
+        // Вставь endpoint из Formspree: https://formspree.io/f/xxxxxxx
+        formspreeEndpoint: "",
+        appStoreUrl: "",
+        privacyUrl: "#"
+      };
+
+      var QUESTIONS = [
+        {
+          key: "goal",
+          title: "Что хочешь получить от тренировок?",
+          hint: "Выбери то, что ближе. Потом можно поменять.",
+          options: [
+            { value: "lose", label: "Похудеть без спортзала" },
+            { value: "strong", label: "Стать сильнее и подтянуться" },
+            { value: "move", label: "Просто больше двигаться" },
+            { value: "return", label: "Вернуться после паузы" }
+          ]
+        },
+        {
+          key: "level",
+          title: "Как ты сейчас?",
+          hint: "Без оценки — это нужно, чтобы подобрать нагрузку.",
+          options: [
+            { value: "new", label: "Только начинаю" },
+            { value: "former", label: "Занимался раньше, но бросил" },
+            { value: "regular", label: "Тренируюсь регулярно" }
+          ]
+        },
+        {
+          key: "place",
+          title: "Где будешь заниматься?",
+          hint: "От этого зависит инвентарь и упражнения.",
+          options: [
+            { value: "home", label: "Дома, без оборудования" },
+            { value: "home_weights", label: "Дома, есть гантели" },
+            { value: "gym", label: "В зале" },
+            { value: "anywhere", label: "Где получится" }
+          ]
+        },
+        {
+          key: "time",
+          title: "Сколько времени готова выделить?",
+          hint: "Честно. Лучше 15 минут, которые случатся, чем 60, которые нет.",
+          options: [
+            { value: "15", label: "15 минут" },
+            { value: "30", label: "30 минут" },
+            { value: "45", label: "45 минут и больше" }
+          ]
+        }
+      ];
+
+      var GOAL_LINES = {
+        lose: "Регулярность и расход энергии — без гонки за цифрами.",
+        strong: "Сила и тонус с постепенной прогрессией.",
+        move: "15 минут, чтобы тело не забывало, что умеет.",
+        return: "Мягкий вход после перерыва, без чувства вины."
+      };
+
+      var PROGRAMS = {
+        start: {
+          name: "Старт без напряга",
+          sub: "15 минут дома, без оборудования",
+          desc: "Первые четыре недели — про привычку, а не про рекорды. Три короткие тренировки в неделю, каждую можно сделать в комнате. Нагрузка растёт медленно: к четвёртой неделе станет легче, а не страшнее.",
+          inside: "4 недели · 12 тренировок · 15 минут · без оборудования",
+          exercises: [
+            { name: "Приседание с опорой на стул", meta: "40 секунд", locked: false },
+            { name: "Планка на коленях", meta: "20 секунд", locked: true },
+            { name: "Ходьба на месте с подъёмом колен", meta: "60 секунд", locked: true }
+          ],
+          ai: "На запуске AI-тренер будет следить за коленом и спиной — и подсказывать, когда стоит остановиться."
+        },
+        comeback: {
+          name: "Возвращение в форму",
+          sub: "Мягкий вход после паузы",
+          desc: "Программа не делает вид, что ты начинаешь с нуля. Первая неделя — короткие тренировки на 15 минут, чтобы тело вспомнило движение. Дальше нагрузка возвращается постепенно, без «догнать пропущенное».",
+          inside: "4 недели · 12 тренировок · 15–30 минут · без оборудования или с гантелями",
+          exercises: [
+            { name: "Кошка-корова", meta: "60 секунд", locked: false },
+            { name: "Присед у стены", meta: "45 секунд", locked: true },
+            { name: "Мостик", meta: "30 секунд", locked: true }
+          ],
+          ai: "AI-тренер подскажет, если спина круглится или колено уходит внутрь."
+        },
+        home: {
+          name: "Рельеф дома",
+          sub: "Сила и тонус без зала",
+          desc: "Три силовые тренировки в неделю с прогрессией по повторениям. Гантели заменяются бутылками, если инвентаря нет. Каждую вторую неделю — чуть больше объёма, а не «до отказа».",
+          inside: "4 недели · 12 тренировок · 30 минут · гантели или бутылки",
+          exercises: [
+            { name: "Присед с гантелями", meta: "12 повторов", locked: false },
+            { name: "Тяга в наклоне", meta: "10 повторов", locked: true },
+            { name: "Выпад назад", meta: "8 на ногу", locked: true }
+          ],
+          ai: "AI-тренер увидит, когда корпус заваливается вперёд, и попросит выпрямиться."
+        },
+        gym: {
+          name: "Зал без тренера",
+          sub: "План под оборудование",
+          desc: "Программа строится под то, что есть в зале: штанга, гантели, тренажёры. Три тренировки в неделю с понятной прогрессией и днями отдыха. Не нужно каждый раз придумывать, что делать.",
+          inside: "4 недели · 12 тренировок · 45–60 минут · зал",
+          exercises: [
+            { name: "Жим лёжа", meta: "4 подхода по 8", locked: false },
+            { name: "Тяга верхнего блока", meta: "3 по 10", locked: true },
+            { name: "Присед со штангой", meta: "4 по 6", locked: true }
+          ],
+          ai: "AI-тренер подскажет по технике в моменте: лопатки, колени, темп."
+        },
+        move: {
+          name: "Больше движения",
+          sub: "15 минут, чтобы тело не забывало, что умеет",
+          desc: "Без цели «похудеть к лету» и без плана на рекорд. Короткие тренировки на подвижность и лёгкое кардио, которые легко встроить в день. Можно делать в перерыве между делами.",
+          inside: "4 недели · 12 тренировок · 15 минут · без оборудования",
+          exercises: [
+            { name: "Круговые движения плечами", meta: "60 секунд", locked: false },
+            { name: "Наклон к полу", meta: "45 секунд", locked: true },
+            { name: "Марш на месте", meta: "2 минуты", locked: true }
+          ],
+          ai: "AI-тренер подскажет, если ты сгибаешься за счёт спины, а не бёдер."
+        }
+      };
+
+      var STORAGE_KEY = "pulse_quiz_v1";
+
+      var state = {
+        step: 0,
+        answers: {},
+        programKey: null,
+        utm: {}
+      };
+
+      var el = {
+        screens: {
+          quiz: document.getElementById("screen-quiz"),
+          result: document.getElementById("screen-result"),
+          email: document.getElementById("screen-email"),
+          thanks: document.getElementById("screen-thanks")
+        },
+        progressLabel: document.getElementById("progress-label"),
+        progressBar: document.getElementById("progress-bar"),
+        progressFill: document.getElementById("progress-fill"),
+        questionTitle: document.getElementById("question-title"),
+        questionHint: document.getElementById("question-hint"),
+        options: document.getElementById("options"),
+        backBtn: document.getElementById("back-btn"),
+        resultTitle: document.getElementById("result-title"),
+        resultSub: document.getElementById("result-sub"),
+        resultDesc: document.getElementById("result-desc"),
+        resultInside: document.getElementById("result-inside"),
+        resultExercises: document.getElementById("result-exercises"),
+        resultAi: document.getElementById("result-ai"),
+        toEmail: document.getElementById("to-email"),
+        changeProgram: document.getElementById("change-program"),
+        leadForm: document.getElementById("lead-form"),
+        name: document.getElementById("name"),
+        email: document.getElementById("email"),
+        consent: document.getElementById("consent"),
+        company: document.getElementById("company"),
+        submitBtn: document.getElementById("submit-btn"),
+        nameError: document.getElementById("name-error"),
+        emailError: document.getElementById("email-error"),
+        consentError: document.getElementById("consent-error"),
+        formError: document.getElementById("form-error"),
+        appstoreLink: document.getElementById("appstore-link"),
+        restart: document.getElementById("restart"),
+        privacyLink: document.getElementById("privacy-link")
+      };
+
+      function showScreen(name) {
+        Object.keys(el.screens).forEach(function (key) {
+          el.screens[key].classList.toggle("is-active", key === name);
+        });
+        window.scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
+      }
+
+      function readUtm() {
+        var params = new URLSearchParams(window.location.search);
+        ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"].forEach(function (key) {
+          var value = params.get(key);
+          if (value) state.utm[key] = value.slice(0, 200);
+        });
+      }
+
+      function save() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            step: state.step,
+            answers: state.answers,
+            programKey: state.programKey
+          }));
+        } catch (e) {
+          /* приватный режим — просто не сохраняем */
+        }
+      }
+
+      function restore() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          var data = JSON.parse(raw);
+          if (data && typeof data === "object") {
+            state.answers = data.answers || {};
+            state.step = Math.min(Math.max(data.step || 0, 0), QUESTIONS.length - 1);
+            state.programKey = data.programKey || null;
+          }
+        } catch (e) {
+          /* битые данные — начинаем заново */
+        }
+      }
+
+      function clearSaved() {
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      }
+
+      function pickProgram(answers) {
+        if (answers.place === "gym") return "gym";
+        if (answers.goal === "return" || answers.level === "former") return "comeback";
+        if (answers.goal === "move") return "move";
+        if (answers.level === "regular") return "home";
+        return "start";
+      }
+
+      function renderQuestion() {
+        var question = QUESTIONS[state.step];
+        el.questionTitle.textContent = question.title;
+        el.questionHint.textContent = question.hint;
+        el.options.innerHTML = "";
+
+        question.options.forEach(function (option) {
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "option";
+          button.textContent = option.label;
+          button.setAttribute("data-value", option.value);
+          if (state.answers[question.key] === option.value) {
+            button.classList.add("is-selected");
+          }
+          button.addEventListener("click", function () {
+            selectOption(question.key, option.value);
+          });
+          el.options.appendChild(button);
+        });
+
+        var total = QUESTIONS.length;
+        el.progressLabel.textContent = (state.step + 1) + " из " + total;
+        el.progressBar.setAttribute("aria-valuenow", String(state.step + 1));
+        el.progressFill.style.width = (((state.step + 1) / total) * 100) + "%";
+        el.backBtn.hidden = state.step === 0;
+      }
+
+      function selectOption(key, value) {
+        state.answers[key] = value;
+        save();
+
+        if (state.step < QUESTIONS.length - 1) {
+          state.step += 1;
+          save();
+          renderQuestion();
+        } else {
+          state.programKey = pickProgram(state.answers);
+          save();
+          renderResult();
+          showScreen("result");
+        }
+      }
+
+      function renderResult() {
+        var program = PROGRAMS[state.programKey] || PROGRAMS.start;
+        var goalLine = GOAL_LINES[state.answers.goal] || "";
+
+        el.resultTitle.textContent = program.name;
+        el.resultSub.textContent = goalLine || program.sub;
+        el.resultDesc.textContent = program.desc;
+        el.resultInside.textContent = program.inside;
+        el.resultAi.textContent = program.ai;
+
+        el.resultExercises.innerHTML = "";
+        program.exercises.forEach(function (exercise) {
+          var li = document.createElement("li");
+          li.className = "exercise" + (exercise.locked ? " is-locked" : "");
+
+          var name = document.createElement("span");
+          name.className = "name";
+          name.textContent = exercise.name;
+
+          var meta = document.createElement("span");
+          meta.className = "meta";
+          meta.textContent = exercise.meta;
+
+          li.appendChild(name);
+          li.appendChild(meta);
+
+          if (exercise.locked) {
+            var lock = document.createElement("span");
+            lock.className = "lock";
+            lock.textContent = "Откроется в полной версии";
+            li.appendChild(lock);
+          }
+
+          el.resultExercises.appendChild(li);
+        });
+      }
+
+      function validateEmail(value) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
+      }
+
+      function setError(input, node, message) {
+        if (message) {
+          input.setAttribute("aria-invalid", "true");
+          node.textContent = message;
+          node.classList.add("is-visible");
+        } else {
+          input.removeAttribute("aria-invalid");
+          node.textContent = "";
+          node.classList.remove("is-visible");
+        }
+      }
+
+      function validateForm() {
+        var ok = true;
+
+        if (!el.name.value.trim()) {
+          setError(el.name, el.nameError, "Напиши имя — так письмо будет не обезличенным.");
+          ok = false;
+        } else {
+          setError(el.name, el.nameError, "");
+        }
+
+        var email = el.email.value.trim();
+        if (!email) {
+          setError(el.email, el.emailError, "Нужна почта, чтобы прислать программу.");
+          ok = false;
+        } else if (!validateEmail(email)) {
+          setError(el.email, el.emailError, "Похоже, в адресе опечатка. Проверь, пожалуйста.");
+          ok = false;
+        } else {
+          setError(el.email, el.emailError, "");
+        }
+
+        if (!el.consent.checked) {
+          el.consentError.textContent = "Нужно согласие, чтобы мы могли прислать программу.";
+          el.consentError.classList.add("is-visible");
+          ok = false;
+        } else {
+          el.consentError.textContent = "";
+          el.consentError.classList.remove("is-visible");
+        }
+
+        return ok;
+      }
+
+      function buildPayload() {
+        var program = PROGRAMS[state.programKey] || PROGRAMS.start;
+        var payload = {
+          name: el.name.value.trim(),
+          email: el.email.value.trim(),
+          goal: state.answers.goal || "",
+          level: state.answers.level || "",
+          place: state.answers.place || "",
+          time: state.answers.time || "",
+          program: program.name,
+          consent: true,
+          consent_text: "Согласие на обработку данных и получение писем",
+          page_url: window.location.href,
+          submitted_at: new Date().toISOString()
+        };
+        Object.keys(state.utm).forEach(function (key) {
+          payload[key] = state.utm[key];
+        });
+        return payload;
+      }
+
+      function showThanks() {
+        showScreen("thanks");
+        clearSaved();
+      }
+
+      el.leadForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        el.formError.classList.remove("is-visible");
+
+        if (el.company.value) {
+          showThanks();
+          return;
+        }
+
+        if (!validateForm()) return;
+
+        var payload = buildPayload();
+        el.submitBtn.disabled = true;
+        el.submitBtn.textContent = "Отправляем…";
+
+        if (!CONFIG.formspreeEndpoint) {
+          // Демо-режим: endpoint не задан. Данные не отправляются.
+          console.warn("Formspree endpoint не задан. Заявка не отправлена. Payload:", payload);
+          window.setTimeout(function () {
+            el.submitBtn.disabled = false;
+            el.submitBtn.textContent = "Прислать программу";
+            showThanks();
+          }, 600);
+          return;
+        }
+
+        fetch(CONFIG.formspreeEndpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify(payload)
+        })
+          .then(function (response) {
+            if (!response.ok) throw new Error("HTTP " + response.status);
+            el.submitBtn.disabled = false;
+            el.submitBtn.textContent = "Прислать программу";
+            showThanks();
+          })
+          .catch(function () {
+            el.submitBtn.disabled = false;
+            el.submitBtn.textContent = "Прислать программу";
+            el.formError.textContent = "Не получилось отправить. Попробуй ещё раз или напиши на support@pulse.app.";
+            el.formError.classList.add("is-visible");
+          });
+      });
+
+      el.backBtn.addEventListener("click", function () {
+        if (state.step > 0) {
+          state.step -= 1;
+          save();
+          renderQuestion();
+        }
+      });
+
+      el.toEmail.addEventListener("click", function () {
+        showScreen("email");
+        el.name.focus({ preventScroll: true });
+      });
+
+      el.changeProgram.addEventListener("click", function () {
+        state.step = 1;
+        save();
+        renderQuestion();
+        showScreen("quiz");
+      });
+
+      el.restart.addEventListener("click", function () {
+        state.step = 0;
+        state.answers = {};
+        state.programKey = null;
+        clearSaved();
+        renderQuestion();
+        showScreen("quiz");
+      });
+
+      el.privacyLink.addEventListener("click", function (event) {
+        if (CONFIG.privacyUrl === "#") event.preventDefault();
+      });
+
+      if (CONFIG.privacyUrl !== "#") el.privacyLink.href = CONFIG.privacyUrl;
+      if (CONFIG.appStoreUrl) {
+        el.appstoreLink.href = CONFIG.appStoreUrl;
+        el.appstoreLink.style.display = "block";
+      }
+
+      readUtm();
+      restore();
+
+      if (state.programKey && Object.keys(state.answers).length === QUESTIONS.length) {
+        renderResult();
+        showScreen("result");
+      } else {
+        renderQuestion();
+        showScreen("quiz");
+      }
+    })();
+  </script>
+</body>
+</html>
